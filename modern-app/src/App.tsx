@@ -11,6 +11,7 @@ import {
 import { GuidedTutorial, type TutorialStep } from './GuidedTutorial'
 import exampleAnimals from '../example_data/animals.csv?raw'
 import './App.css'
+import './experience.css'
 
 interface AnimalInput {
   animal_id: string
@@ -793,12 +794,12 @@ function App() {
   }
 
   return (
-    <div className="app-bg">
+    <div className="app-bg animal-pairing-app">
       <header className="panel">
         <div className="lab-head">
           <div>
             <p className="eyebrow">Experiment pairing</p>
-            <h2>Animal Pairing &amp; Grouping Tool</h2>
+            <h2 className="tool-heading"><Users className="tool-heading-icon" aria-hidden="true" />Animal Pairing &amp; Grouping Tool</h2>
             <p className="muted">Set group sizes, review balance, and export the assignments you inspected.</p>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -1195,7 +1196,7 @@ function App() {
         <section className="panel editor" data-testid="pairing-results-panel">
           <div className="editor-header">
             <div className="title-row">
-              <h1>Results</h1>
+              <h1 className="tool-heading"><CheckCircle2 className="tool-heading-icon" aria-hidden="true" />Results</h1>
               <span className={`status-chip ${hasResults ? 'success' : 'warning'}`}>
                 {hasResults ? 'Ready' : 'Waiting'}
               </span>
@@ -1304,7 +1305,7 @@ function App() {
                         </thead>
                         <tbody>
                           {group.animals.map((animal, idx) => (
-                            <tr key={idx}>
+                            <tr key={idx} data-locked={lockedAssignments.some(lock => lock.animal_id === animal.animal_id && lock.group_number === group.group_number)}>
                               <td><code>{animal.animal_id}</code></td>
                               <td>{animal.genotype}</td>
                               <td>{animal.sex}</td>
@@ -1312,8 +1313,8 @@ function App() {
                               {currentAllocation && (
                                 <td>
                                   {lockedAssignments.some(lock => lock.animal_id === animal.animal_id && lock.group_number === group.group_number)
-                                    ? <button className="pill soft" type="button" onClick={() => updateLocks(lockedAssignments.filter(lock => lock.animal_id !== animal.animal_id))}>Locked · unlock</button>
-                                    : <button className="pill" type="button" onClick={() => updateLocks([...lockedAssignments.filter(lock => lock.animal_id !== animal.animal_id), { animal_id: animal.animal_id, group_number: group.group_number }])}>Lock here</button>}
+                                    ? <button className="pill soft" type="button" aria-pressed="true" onClick={() => updateLocks(lockedAssignments.filter(lock => lock.animal_id !== animal.animal_id))}>Locked · unlock</button>
+                                    : <button className="pill" type="button" aria-pressed="false" onClick={() => updateLocks([...lockedAssignments.filter(lock => lock.animal_id !== animal.animal_id), { animal_id: animal.animal_id, group_number: group.group_number }])}>Lock here</button>}
                                 </td>
                               )}
                             </tr>
