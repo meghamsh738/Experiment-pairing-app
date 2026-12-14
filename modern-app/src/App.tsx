@@ -371,6 +371,9 @@ function App() {
   const [summary, setSummary] = useState<string>(savedExperiment.summary ?? '')
   const [reviewedAllocation, setReviewedAllocation] = useState<ReviewedAllocation | null>(savedExperiment.reviewed_allocation ?? null)
   const [storageStatus, setStorageStatus] = useState('Saved on this device')
+  const [allocationView, setAllocationView] = useState<'groups' | 'table'>('groups')
+  const [selectedAnimalId, setSelectedAnimalId] = useState('')
+
 
   const parsedInput = useMemo(
     () => parseTextAnimals(useExampleData ? EXAMPLE_DATA : animalText),
@@ -793,6 +796,10 @@ function App() {
       result: { ...currentAllocation, locks: nextLocks },
     })
   }
+
+  const activeAnimalId = visibleGroups.some(group => group.animals.some(animal => animal.animal_id === selectedAnimalId))
+    ? selectedAnimalId
+    : visibleGroups[0]?.animals[0]?.animal_id ?? ''
 
   return (
     <div className="app-bg animal-pairing-app">
@@ -1285,8 +1292,15 @@ function App() {
               </div>
             )}
 
+            {visibleGroups.length > 0 && mode === 'distribute' && currentAllocation?.allocation_found && (
+              <div className="allocation-view-switch" role="group" aria-label="Allocation display">
+                <button type="button" className={allocationView === 'groups' ? 'is-active' : ''} aria-pressed={allocationView === 'groups'} onClick={() => setAllocationView('groups')}>Groups</button>
+                <button type="button" className={allocationView === 'table' ? 'is-active' : ''} aria-pressed={allocationView === 'table'} onClick={() => setAllocationView('table')}>Table</button>
+              </div>
+            )}
+
             {visibleGroups.length > 0 && (
-              <div className="results-grid">
+              <div className={`results-grid ${mode === 'distribute' && allocationView === 'groups' ? 'results-grid-visual' : ''}`}>
                 {visibleGroups.map((group) => {
                   const femaleCount = group.animals.filter(animal => /^(f|female)$/i.test(String(animal.sex))).length
                   const maleCount = group.animals.filter(animal => /^(m|male)$/i.test(String(animal.sex))).length
@@ -1301,7 +1315,36 @@ function App() {
                       <span className="group-capacity">{group.count} / {capacity}</span>
                     </div>
                     <progress className="group-capacity-meter" max={capacity || 1} value={group.count} aria-label={`${group.group_name || `Group ${group.group_number}`} capacity`} />
-                    <div className="table-wrap">
+                    {mode === 'distribute' && allocationView === 'groups' ? <>
+                      <div className="group-sex-balance" role="img" aria-label={`${femaleCount} female, ${maleCount} male, ${Math.max(0,group.count-femaleCount-maleCount)} sex not recorded`}>
+                        <span className="group-sex-female" style={{ width: `${group.count ? femaleCount/group.count*100 : 0}%` }} />
+                        <span className="group-sex-male" style={{ width: `${group.count ? maleCount/group.count*100 : 0}%` }} />
+                        <span className="group-sex-unknown" style={{ width: `${group.count ? Math.max(0,group.count-femaleCount-maleCount)/group.count*100 : 0}%` }} />
+                      </div>
+                      <div className="animal-tile-list">
+                        {group.animals.map(animal => {
+                          const locked = lockedAssignments.some(lock => lock.animal_id === animal.animal_id && lock.group_number === group.group_number)
+                          const female = /^(f|female)$/i.test(String(animal.sex))
+                          const male = /^(m|male)$/i.test(String(animal.sex))
+                          const selected = activeAnimalId === animal.animal_id
+                          return <button type="button" key={animal.animal_id} className={`animal-tile ${selected ? 'is-selected' : ''}`} aria-pressed={selected} aria-label={`Select ${animal.animal_id}, ${animal.sex || 'sex not recorded'}, ${animal.genotype || 'genotype not recorded'}, age ${animal.age} ${currentAllocation?.age_unit ?? 'days'}`} onClick={() => setSelectedAnimalId(animal.animal_id)}>
+                            <svg viewBox="0 0 64 42" className={`animal-mark ${female ? 'animal-female' : male ? 'animal-male' : 'animal-unknown'}`} aria-hidden="true">
+                              <path className="animal-tail" d="M16 28C5 32 7 39 15 37c5-1 5-6 10-7" />
+                              <ellipse className="animal-body" cx="34" cy="27" rx="19" ry="11" />
+                              <circle className="animal-head" cx="49" cy="21" r="8" />
+                              <circle className="animal-ear" cx="47" cy="12" r="4" />
+                              <circle className="animal-eye" cx="52" cy="19" r="1.25" />
+                              <path className="animal-nose" d="M56 22l4 1-4 1" />
+                              <path className="animal-leg" d="M25 35l-2 4m15-3 1 3" />
+                            </svg>
+                            <span className="animal-tile-id">{animal.animal_id}</span>
+                            <span className="animal-tile-sex">{animal.sex || '—'} · {animal.age}{currentAllocation?.age_unit ? ` ${currentAllocation.age_unit[0]}` : ''}</span>
+                            <span className="animal-tile-genotype">{animal.genotype || 'No genotype recorded'}</span>
+                            {locked && <span className="animal-lock" aria-label="Assignment locked">Locked</span>}
+                          </button>
+                        })}
+                      </div>
+                    </> : <div className="table-wrap">
                       <table className="group-roster">
                         <thead>
                           <tr>
@@ -1330,12 +1373,34 @@ function App() {
                           ))}
                         </tbody>
                       </table>
-                    </div>
+                    </div>}
                   </div>
                   )
                 })}
               </div>
             )}
+
+            {mode === 'distribute' && allocationView === 'groups' && currentAllocation?.allocation_found && (() => {
+              const selectedGroup = visibleGroups.find(group => group.animals.some(animal => animal.animal_id === activeAnimalId))
+              const fallbackGroup = selectedGroup ?? visibleGroups[0]
+              const selectedAnimal = selectedGroup?.animals.find(animal => animal.animal_id === activeAnimalId) ?? fallbackGroup?.animals[0]
+              if (!fallbackGroup || !selectedAnimal) return null
+              const isLocked = lockedAssignments.some(lock => lock.animal_id === selectedAnimal.animal_id && lock.group_number === fallbackGroup.group_number)
+              return <div className="selected-animal-card" aria-live="polite">
+                <svg viewBox="0 0 64 42" className="selected-animal-mark" aria-hidden="true">
+                  <path d="M16 28C5 32 7 39 15 37c5-1 5-6 10-7" fill="none" stroke="currentColor" strokeWidth="2" />
+                  <ellipse cx="34" cy="27" rx="19" ry="11" fill="currentColor" opacity=".8" />
+                  <circle cx="49" cy="21" r="8" fill="currentColor" />
+                  <circle cx="47" cy="12" r="4" fill="currentColor" opacity=".7" />
+                  <circle cx="52" cy="19" r="1.25" fill="#fff" />
+                </svg>
+                <span className="selected-animal-name"><strong>{selectedAnimal.animal_id}</strong><small>{selectedAnimal.sex || 'Sex not recorded'} · {selectedAnimal.genotype || 'Genotype not recorded'} · {selectedAnimal.age} {currentAllocation.age_unit}</small></span>
+                <span className="selected-group-name">{fallbackGroup.group_name || `Group ${fallbackGroup.group_number}`}</span>
+                {isLocked
+                  ? <button className="ghost" type="button" onClick={() => updateLocks(lockedAssignments.filter(lock => lock.animal_id !== selectedAnimal.animal_id))}>Unlock assignment</button>
+                  : <button className="accent" type="button" onClick={() => updateLocks([...lockedAssignments.filter(lock => lock.animal_id !== selectedAnimal.animal_id), { animal_id: selectedAnimal.animal_id, group_number: fallbackGroup.group_number }])}>Lock in this group</button>}
+              </div>
+            })()}
 
             {currentAllocation?.allocation_found && currentAllocation.unassigned_animals.length > 0 && (
               <div className="today-card">

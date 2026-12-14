@@ -82,3 +82,128 @@ body .app-bg.animal-pairing-app :is(.eyebrow,.section-title) { color:var(--accen
 body .app-bg.animal-pairing-app .sidebar.panel :is(.eyebrow,.section-title),body .app-bg.animal-pairing-app .editor.panel :is(.eyebrow,.section-title) { color:var(--accent)!important; }
 body .app-bg.animal-pairing-app :is(button.primary,button.accent,.sidebar-tabs .tab-button.active) { background:var(--accent)!important; border-color:var(--accent)!important; color:#fff!important; box-shadow:none!important; }
 [data-testid='tutorial-start-btn'] { position:static!important; inset:auto!important; z-index:1!important; box-shadow:none!important; }
+
+/* A readable visual allocation board. The table remains available for full review. */
+.animal-pairing-app .allocation-view-switch {
+  display:flex;
+  width:max-content;
+  max-width:100%;
+  margin:2px 0 10px;
+  padding:3px;
+  gap:3px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  background:#f0f2f6;
+}
+.animal-pairing-app .allocation-view-switch button {
+  min-height:32px;
+  padding:6px 13px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:var(--muted);
+  font-size:12px;
+  font-weight:550;
+}
+.animal-pairing-app .allocation-view-switch button.is-active {
+  background:#fff!important;
+  color:var(--ink)!important;
+  box-shadow:0 1px 3px #14203b20;
+}
+.animal-pairing-app .results-grid.results-grid-visual {
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));
+  align-items:stretch;
+  gap:11px;
+}
+.animal-pairing-app .group-lane {
+  --group-color:#174cf5;
+  --group-soft:#e9efff;
+  min-width:0;
+  padding:13px!important;
+  border-color:color-mix(in srgb,var(--group-color) 20%,#e1e5ec)!important;
+  box-shadow:0 2px 9px color-mix(in srgb,var(--group-color) 7%,transparent)!important;
+}
+.animal-pairing-app .group-lane:nth-child(4n + 1) { --group-color:#174cf5;--group-soft:#e9efff; }
+.animal-pairing-app .group-lane:nth-child(4n + 2) { --group-color:#873dce;--group-soft:#f1e9fb; }
+.animal-pairing-app .group-lane:nth-child(4n + 3) { --group-color:#cf7b00;--group-soft:#fff1dc; }
+.animal-pairing-app .group-lane:nth-child(4n + 4) { --group-color:#0f8b79;--group-soft:#e4f5f0; }
+.animal-pairing-app .group-lane .today-head { margin:0 0 7px; }
+.animal-pairing-app .group-lane .today-head h2 { display:flex;align-items:center;gap:8px; }
+.animal-pairing-app .group-lane .today-head h2::before {
+  width:9px;height:9px;content:"";border-radius:3px;
+  background:var(--group-color);transform:rotate(45deg);
+}
+.animal-pairing-app .group-sex-balance {
+  display:flex;
+  height:8px;
+  margin:9px 0 11px;
+  overflow:hidden;
+  border-radius:99px;
+  background:#eef0f4;
+}
+.animal-pairing-app .group-sex-female { background:#7952d4; }
+.animal-pairing-app .group-sex-male { background:#2685d7; }
+.animal-pairing-app .group-sex-unknown { background:repeating-linear-gradient(135deg,#d2d7e1 0 3px,#f2f4f8 3px 6px); }
+.animal-pairing-app .animal-tile-list {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:6px;
+}
+.animal-pairing-app .animal-tile {
+  position:relative;
+  display:grid;
+  justify-items:start;
+  align-content:start;
+  min-width:0;
+  min-height:100px;
+  padding:8px;
+  border:1px solid #e8ebf0;
+  border-radius:8px;
+  background:#fff;
+  color:var(--ink);
+  text-align:left;
+  transition:border-color 140ms ease,background 140ms ease,transform 140ms ease;
+}
+.animal-pairing-app .animal-tile:hover { border-color:var(--group-color);transform:translateY(-1px); }
+.animal-pairing-app .animal-tile.is-selected { border-color:var(--group-color);background:var(--group-soft);box-shadow:inset 0 0 0 1px var(--group-color); }
+.animal-pairing-app .animal-tile:focus-visible { outline:3px solid color-mix(in srgb,var(--group-color) 45%,transparent);outline-offset:2px; }
+.animal-pairing-app .animal-mark { width:43px;height:30px;margin:0 0 3px;color:var(--group-color);overflow:visible; }
+.animal-pairing-app .animal-mark .animal-tail { fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round; }
+.animal-pairing-app .animal-mark .animal-body,.animal-pairing-app .animal-mark .animal-head { fill:currentColor;opacity:.78; }
+.animal-pairing-app .animal-mark .animal-ear { fill:currentColor;opacity:.48; }
+.animal-pairing-app .animal-mark .animal-eye { fill:#fff; }
+.animal-pairing-app .animal-mark .animal-nose { fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round; }
+.animal-pairing-app .animal-mark .animal-leg { fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round; }
+.animal-pairing-app .animal-tile-id { font-size:11px;font-weight:700;line-height:1.3; }
+.animal-pairing-app .animal-tile-sex,.animal-pairing-app .animal-tile-genotype { max-width:100%;overflow:hidden;color:var(--muted);font-size:10px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap; }
+.animal-pairing-app .animal-lock { position:absolute;top:7px;right:7px;padding:2px 5px;border:1px solid #bfd0ff;border-radius:99px;background:#fff;color:#2451c9;font-size:9px;font-weight:600; }
+.animal-pairing-app .selected-animal-card {
+  --group-color:#174cf5;
+  display:flex;
+  align-items:center;
+  gap:12px;
+  margin:10px 0 15px;
+  padding:11px 14px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:linear-gradient(100deg,#f8faff,#fff 72%);
+}
+.animal-pairing-app .selected-animal-mark { flex:0 0 52px;width:52px;height:38px;color:var(--group-color); }
+.animal-pairing-app .selected-animal-name { display:grid;gap:3px;min-width:0;margin-right:auto; }
+.animal-pairing-app .selected-animal-name strong { font-size:14px; }
+.animal-pairing-app .selected-animal-name small { color:var(--muted);font-size:11px; }
+.animal-pairing-app .selected-group-name { padding:5px 8px;border-radius:7px;background:#edf2ff;color:#244dbd;font-size:11px;font-weight:600; }
+.animal-pairing-app .selected-animal-card button { flex:0 0 auto;min-height:32px;padding:6px 10px;font-size:11px!important; }
+@media(max-width:980px) {
+  .animal-pairing-app .results-grid.results-grid-visual { grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))!important; }
+}
+@media(max-width:650px) {
+  .animal-pairing-app .results-grid.results-grid-visual { grid-template-columns:1fr!important; }
+  .animal-pairing-app .selected-animal-card { align-items:flex-start;flex-wrap:wrap;gap:8px; }
+  .animal-pairing-app .selected-animal-name { flex:1 1 calc(100% - 68px); }
+  .animal-pairing-app .selected-animal-card button { margin-left:auto; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .animal-pairing-app .animal-tile { transition:none; }
+}
