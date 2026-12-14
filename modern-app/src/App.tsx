@@ -799,9 +799,9 @@ function App() {
       <header className="panel">
         <div className="lab-head">
           <div>
-            <p className="eyebrow">Experiment pairing</p>
-            <h2 className="tool-heading"><Users className="tool-heading-icon" aria-hidden="true" />Animal Pairing &amp; Grouping Tool</h2>
-            <p className="muted">Set group sizes, review balance, and export the assignments you inspected.</p>
+            <p className="eyebrow">Animal Pairing</p>
+            <h2 className="tool-heading"><Users className="tool-heading-icon" aria-hidden="true" />{mode === 'distribute' ? 'Group allocation' : 'Animal pairs'}</h2>
+            <p className="muted">Balance the cohort, inspect assignments, then review before export.</p>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <span className={`status-chip ${statusClass}`}>{statusLabel}</span>
@@ -811,6 +811,15 @@ function App() {
               {animals.length} animals
             </span>
             <span className="pill soft">{storageStatus}</span>
+            <button
+              onClick={mode === 'distribute' ? handleDistribute : handlePair}
+              disabled={loading}
+              data-testid="process-btn"
+              className="accent"
+              type="button"
+            >
+              {loading ? 'Processing…' : mode === 'distribute' ? 'Review allocation' : 'Review pairs'}
+            </button>
           </div>
         </div>
       </header>
@@ -1149,21 +1158,12 @@ function App() {
           </div>
 
           <div className="sidebar-section">
-            <div className="section-title">Actions</div>
+              <div className="section-title">Review tools</div>
             <div className="edit-actions">
               <GuidedTutorial
                 steps={tutorialSteps}
                 startLabel="Tutorial"
               />
-              <button
-                onClick={mode === 'distribute' ? handleDistribute : handlePair}
-                disabled={loading}
-                data-testid="process-btn"
-                className="accent"
-                type="button"
-              >
-                {loading ? 'Processing…' : mode === 'distribute' ? 'Generate allocation' : 'Pair Animals'}
-              </button>
               {hasResults && (
                 <button onClick={handleExport} className="ghost" type="button" data-testid="pairing-export-btn">
                   <Download className="icon" aria-hidden="true" />
@@ -1197,7 +1197,7 @@ function App() {
         <section className="panel editor" data-testid="pairing-results-panel">
           <div className="editor-header">
             <div className="title-row">
-              <h1 className="tool-heading"><CheckCircle2 className="tool-heading-icon" aria-hidden="true" />Results</h1>
+              <h1 className="tool-heading"><CheckCircle2 className="tool-heading-icon" aria-hidden="true" />{mode === 'distribute' ? 'Group balance' : 'Pair review'}</h1>
               <span className={`status-chip ${hasResults ? 'success' : 'warning'}`}>
                 {hasResults ? 'Ready' : 'Waiting'}
               </span>
@@ -1232,9 +1232,9 @@ function App() {
                 <div className="today-head">
                   <div>
                     <h2>Allocation review</h2>
-                    <p className="muted tiny">
-                      {currentAllocation.method === 'simple_random' ? 'Simple random' : 'Balanced search'} · Seed {currentAllocation.seed} · {currentAllocation.algorithm_version}
-                    </p>
+                        <p className="muted tiny">
+                          {currentAllocation.method === 'simple_random' ? 'Simple random' : 'Balanced search'} · Seed {currentAllocation.seed} · {currentAllocation.algorithm_version}
+                        </p>
                   </div>
                   <span className="pill soft">Search attempts: {currentAllocation.search_attempts}</span>
                   {currentAllocation.search_nodes_checked > 0 && (
@@ -1247,7 +1247,9 @@ function App() {
                   <span className="pill">Unassigned: {currentAllocation.unassigned_animals.length}</span>
                   <span className="pill">Excluded by selection: {currentAllocation.excluded_animals.length}</span>
                 </div>
-                <div className="table-wrap">
+                <details className="balance-detail">
+                  <summary>Allocation balance · sex, genotype and age</summary>
+                  <div className="table-wrap">
                   <table>
                     <thead>
                       <tr>
@@ -1277,24 +1279,30 @@ function App() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                  </div>
+                </details>
                 {currentAllocation.limits.map((limit, index) => <p className="muted tiny" key={index}>{limit}</p>)}
               </div>
             )}
 
             {visibleGroups.length > 0 && (
               <div className="results-grid">
-                {visibleGroups.map((group) => (
-                  <div key={group.group_number} className="today-card">
+                {visibleGroups.map((group) => {
+                  const femaleCount = group.animals.filter(animal => /^(f|female)$/i.test(String(animal.sex))).length
+                  const maleCount = group.animals.filter(animal => /^(m|male)$/i.test(String(animal.sex))).length
+                  const capacity = group.capacity ?? group.count
+                  return (
+                  <div key={group.group_number} className="today-card group-lane">
                     <div className="today-head">
                       <div>
                         <h2>{group.group_name || `Group ${group.group_number}`}</h2>
-                        <p className="muted tiny">{group.count} of {group.capacity ?? group.count} animals</p>
+                        <p className="muted tiny">{femaleCount} F <span aria-hidden="true">·</span> {maleCount} M</p>
                       </div>
-                      <span className="pill soft">{currentAllocation?.method === 'simple_random' ? 'Seeded random' : 'Allocation result'}</span>
+                      <span className="group-capacity">{group.count} / {capacity}</span>
                     </div>
+                    <progress className="group-capacity-meter" max={capacity || 1} value={group.count} aria-label={`${group.group_name || `Group ${group.group_number}`} capacity`} />
                     <div className="table-wrap">
-                      <table>
+                      <table className="group-roster">
                         <thead>
                           <tr>
                             <th>ID</th>
@@ -1324,7 +1332,8 @@ function App() {
                       </table>
                     </div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             )}
 
@@ -1399,7 +1408,9 @@ function App() {
 
             {!currentAllocation && visibleGroups.length === 0 && pairs.length === 0 && !(mode === 'distribute' && reviewedAllocation) && (
               <div className="empty">
-                <p className="muted">Results will appear here after processing.</p>
+                <p className="empty-title">Start with a small cohort</p>
+                <p className="muted">Paste an animal list or load the example, then review the group balance before exporting.</p>
+                <button className="accent" type="button" onClick={loadExampleData}>Load example cohort</button>
               </div>
             )}
           </div>
