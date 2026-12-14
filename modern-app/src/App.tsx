@@ -1255,7 +1255,8 @@ function App() {
                   <span className="pill">Excluded by selection: {currentAllocation.excluded_animals.length}</span>
                 </div>
                 <details className="balance-detail">
-                  <summary>Allocation balance · sex, genotype and age</summary>
+                  <summary>Review balance, search limits and group details</summary>
+                  {currentAllocation.limits.map((limit, index) => <p className="muted tiny" key={index}>{limit}</p>)}
                   <div className="table-wrap">
                   <table>
                     <thead>
@@ -1288,7 +1289,6 @@ function App() {
                   </table>
                   </div>
                 </details>
-                {currentAllocation.limits.map((limit, index) => <p className="muted tiny" key={index}>{limit}</p>)}
               </div>
             )}
 
