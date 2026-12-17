@@ -9,6 +9,7 @@ import {
   Users
 } from 'lucide-react'
 import { GuidedTutorial, type TutorialStep } from './GuidedTutorial'
+import { PasteGrid, type PasteGridIssue } from './paste-grid/PasteGrid'
 import exampleAnimals from '../example_data/animals.csv?raw'
 import './App.css'
 import './experience.css'
@@ -264,6 +265,12 @@ const parseTextAnimals = (text: string): { animals: AnimalInput[]; errors: strin
   return { animals, errors }
 }
 
+const inputGridIssues = (errors: string[]): PasteGridIssue[] => errors.flatMap(message => {
+  const match = /^Line (\d+):/.exec(message)
+  if (!match) return []
+  return [{ row: Number(match[1]) - 1, col: /age must/i.test(message) ? 3 : 0, message }]
+})
+
 const uniqueGenotypes = (animals: AnimalInput[]) => Array.from(new Set(animals.map(a => a.genotype))).sort()
 const uniqueSexes = (animals: AnimalInput[]) => Array.from(new Set(animals.map(a => a.sex))).sort()
 const formatCategoryBalance = (values: CategoryBalance) => Object.entries(values)
@@ -380,6 +387,7 @@ function App() {
     [useExampleData, animalText]
   )
   const animals = parsedInput.animals
+  const animalInputIssues = useMemo(() => inputGridIssues(parsedInput.errors), [parsedInput.errors])
   const genotypeOptions = useMemo(() => uniqueGenotypes(animals), [animals])
   const sexOptions = useMemo(() => uniqueSexes(animals), [animals])
 
@@ -820,7 +828,7 @@ function App() {
             <span className="pill soft">{storageStatus}</span>
             <button
               onClick={mode === 'distribute' ? handleDistribute : handlePair}
-              disabled={loading}
+              disabled={loading || parsedInput.errors.length > 0}
               data-testid="process-btn"
               className="accent"
               type="button"
@@ -912,14 +920,20 @@ function App() {
             </div>
 
             <div className="field">
-              <textarea
-                className="data-textarea"
-                placeholder="Animal_ID,Genotype,Sex,Age"
-                aria-label="Animal data CSV"
+              <div
                 data-testid="animal-data-input"
-                value={useExampleData ? EXAMPLE_DATA : animalText}
-                onChange={(e) => handleAnimalTextChange(e.target.value)}
-              />
+                data-grid-value={useExampleData ? EXAMPLE_DATA : animalText}
+              >
+                <PasteGrid
+                  id="animal-pairing-input"
+                  label="Animal records"
+                  value={useExampleData ? EXAMPLE_DATA : animalText}
+                  onChange={handleAnimalTextChange}
+                  issues={animalInputIssues}
+                  placeholder={'Animal_ID\tGenotype\tSex\tAge'}
+                  minColumns={4}
+                />
+              </div>
               <p className="muted tiny">
                 Parsed animals: {animals.length} · Eligible for groups: {eligibleAnimals.length}
               </p>
